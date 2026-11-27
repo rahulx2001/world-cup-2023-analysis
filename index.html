@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ICC Cricket World Cup 2023 — Data Analysis</title>
+  <style>
+    :root { --bg:#081522; --panel:#102638; --ink:#f4f7fa; --muted:#b6c5d1; --gold:#f6c453; --teal:#4fd1c5; --red:#ff8177; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font: clamp(16px, 1.55vw, 24px)/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .slide { display:none; width:100vw; height:100vh; padding:6vh 8vw 10vh; overflow:auto; position:relative; background:radial-gradient(ellipse at 85% 5%, #18394c 0, transparent 38%),var(--bg); }
+    .slide.active { display:flex; flex-direction:column; justify-content:center; }
+    .eyebrow { color:var(--teal); text-transform:uppercase; letter-spacing:.16em; font-size:.68em; font-weight:750; margin:0 0 1.5rem; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { font-size:clamp(2.6rem,7vw,6.4rem); line-height:1.02; max-width:1000px; margin-bottom:1.5rem; letter-spacing:-.04em; }
+    h2 { font-size:clamp(2rem,4vw,3.8rem); line-height:1.08; margin-bottom:1.4rem; letter-spacing:-.03em; }
+    h3 { font-size:1.1em; margin-bottom:.65rem; }
+    .subtitle { color:var(--muted); font-size:1.15em; max-width:790px; }
+    .accent { color:var(--gold); }
+    .tagrow { display:flex; gap:.7rem; flex-wrap:wrap; margin-top:2.2rem; }
+    .tag { border:1px solid #315064; color:#d5e1e8; border-radius:99px; padding:.45rem .9rem; font-size:.7em; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; }
+    .card { background:rgba(16,38,56,.92); border:1px solid #234154; border-radius:18px; padding:1.2rem 1.4rem; }
+    .card p { color:var(--muted); margin:0; }
+    .statrow { display:flex; gap:1rem; margin:1.5rem 0; flex-wrap:wrap; }
+    .stat { flex:1 1 180px; background:var(--panel); border-radius:16px; padding:1rem 1.2rem; border-left:4px solid var(--gold); }
+    .stat strong { display:block; color:var(--gold); font-size:2em; line-height:1.1; }
+    .stat span { color:var(--muted); font-size:.75em; }
+    .chart { max-width:1000px; width:100%; margin:.6rem 0 0; }
+    .bars { display:grid; gap:.68rem; margin-top:1rem; max-width:980px; }
+    .barrow { display:grid; grid-template-columns:minmax(150px,225px) 1fr 70px; align-items:center; gap:.8rem; font-size:.8em; }
+    .barlabel { color:#dce7ed; }
+    .track { height:1.15rem; background:#20394a; border-radius:20px; overflow:hidden; }
+    .fill { height:100%; background:linear-gradient(90deg,var(--teal),var(--gold)); border-radius:20px; }
+    .value { color:var(--gold); text-align:right; font-weight:750; }
+    .callout { border-left:5px solid var(--red); background:#2a2530; border-radius:10px; padding:1.1rem 1.3rem; margin:1rem 0; max-width:1000px; }
+    .callout p:last-child { margin-bottom:0; }
+    .small { color:var(--muted); font-size:.68em; max-width:1000px; }
+    a { color:#8fe7df; }
+    .steps { display:flex; align-items:stretch; gap:.8rem; flex-wrap:wrap; margin:1rem 0; }
+    .step { background:var(--panel); border:1px solid #234154; padding:1rem; border-radius:14px; flex:1 1 155px; }
+    .step b { display:block; color:var(--gold); font-size:.7em; text-transform:uppercase; letter-spacing:.08em; margin-bottom:.4rem; }
+    .controls { position:fixed; bottom:1.5rem; right:2rem; z-index:5; display:flex; align-items:center; gap:.7rem; color:var(--muted); font-size:14px; }
+    .recording .controls,.recording .progress { display:none; }
+    button { cursor:pointer; color:var(--ink); background:#183448; border:1px solid #426074; border-radius:99px; padding:.6rem 1rem; font:inherit; }
+    button:hover { background:#24506a; }
+    .progress { position:fixed; bottom:0; left:0; height:5px; background:var(--gold); width:14.28%; transition:width .2s; z-index:6; }
+    .footer { position:absolute; bottom:2rem; left:8vw; color:#8fa5b4; font-size:.56em; letter-spacing:.06em; }
+    @media (max-width:700px) { .slide{padding:5vh 6vw 13vh} .grid{grid-template-columns:1fr} .barrow{grid-template-columns:100px 1fr 48px;gap:.45rem;font-size:.7em} .footer{left:6vw} }
+    @media print { .slide{display:flex!important;page-break-after:always;height:100vh} .controls,.progress{display:none} }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="slide active">
+      <p class="eyebrow">Python data presentation</p>
+      <h1>ICC Cricket<br><span class="accent">World Cup 2023</span></h1>
+      <p class="subtitle">What the tournament data says about batting, bowling, and team results — and one data-quality check that changes how we should read the venue and chase analysis.</p>
+      <div class="tagrow"><span class="tag">Pandas</span><span class="tag">Matplotlib</span><span class="tag">Seaborn</span><span class="tag">48 matches in notebook</span></div>
+      <div class="footer">WORLD CUP 2023 · ANALYSIS PRESENTATION</div>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">01 / Method</p>
+      <h2>From four data files to <span class="accent">clear comparisons</span></h2>
+      <div class="steps">
+        <div class="step"><b>Inputs</b>Batting, bowling, match schedule, and player-profile tables</div>
+        <div class="step"><b>Prepare</b>Standardize column names, trim player/team text, convert numeric fields</div>
+        <div class="step"><b>Join</b>Attach player country and playing role to batting and bowling records</div>
+        <div class="step"><b>Explore</b>Aggregate runs, wickets, win counts, and create charts with Python</div>
+      </div>
+      <p class="small">The notebook reports that all player records matched to the player information table. Its outputs cover 48 matches, 146 batters, and 102 bowlers.</p>
+      <div class="footer">DATA PREPARATION & EXPLORATORY ANALYSIS</div>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">02 / Batting</p>
+      <h2>Kohli led the tournament with <span class="accent">765 runs</span></h2>
+      <p class="subtitle">The official ICC totals show a tight contest for second place.</p>
+      <div class="bars" role="img" aria-label="Official top run scorers: Virat Kohli 765, Rohit Sharma 597, Quinton de Kock 594, Rachin Ravindra 578, Daryl Mitchell 552">
+        <div class="barrow"><span class="barlabel">Virat Kohli</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="value">765</span></div>
+        <div class="barrow"><span class="barlabel">Rohit Sharma</span><div class="track"><div class="fill" style="width:78%"></div></div><span class="value">597</span></div>
+        <div class="barrow"><span class="barlabel">Quinton de Kock</span><div class="track"><div class="fill" style="width:77.6%"></div></div><span class="value">594</span></div>
+        <div class="barrow"><span class="barlabel">Rachin Ravindra</span><div class="track"><div class="fill" style="width:75.6%"></div></div><span class="value">578</span></div>
+        <div class="barrow"><span class="barlabel">Daryl Mitchell</span><div class="track"><div class="fill" style="width:72.2%"></div></div><span class="value">552</span></div>
+      </div>
+      <div class="statrow"><div class="stat"><strong>95.62</strong><span>Kohli’s average in the notebook (200+ runs filter)</span></div><div class="stat"><strong>No. 1</strong><span>Top run scorer in the notebook output</span></div></div>
+      <p class="small">Validation found a mismatch: the notebook chart totals Quinton de Kock at 706, while ICC records 594. <a href="https://images.icc-cricket.com/image/upload/prd/kc2sf3ensgjaey5nf8uo.pdf">ICC tournament statistics</a>.</p>
+      <div class="footer">TOP BATTERS · TOTAL RUNS</div>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">03 / Bowling</p>
+      <h2>Shami topped the wicket chart; <span class="accent">Zampa was close behind</span></h2>
+      <p class="subtitle">The notebook’s player-level bowling output shows two standout wicket takers.</p>
+      <div class="bars" role="img" aria-label="Mohammed Shami 24 wickets, Adam Zampa 23, Dilshan Madushanka 21, Gerald Coetzee 20, Jasprit Bumrah 20">
+        <div class="barrow"><span class="barlabel">Mohammed Shami</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="value">24</span></div>
+        <div class="barrow"><span class="barlabel">Adam Zampa</span><div class="track"><div class="fill" style="width:95.8%"></div></div><span class="value">23</span></div>
+        <div class="barrow"><span class="barlabel">Dilshan Madushanka</span><div class="track"><div class="fill" style="width:87.5%"></div></div><span class="value">21</span></div>
+        <div class="barrow"><span class="barlabel">Gerald Coetzee</span><div class="track"><div class="fill" style="width:83.3%"></div></div><span class="value">20</span></div>
+        <div class="barrow"><span class="barlabel">Jasprit Bumrah</span><div class="track"><div class="fill" style="width:83.3%"></div></div><span class="value">20</span></div>
+      </div>
+      <div class="statrow"><div class="stat"><strong>24</strong><span>Mohammed Shami wickets</span></div><div class="stat"><strong>23</strong><span>Adam Zampa wickets</span></div></div>
+      <div class="footer">TOP BOWLERS · WICKETS</div>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">04 / Teams</p>
+      <h2>India won <span class="accent">10 of 11</span> matches before the final</h2>
+      <div class="statrow">
+        <div class="stat"><strong>10 / 11</strong><span>India · official tournament run</span></div>
+        <div class="stat"><strong>9 / 11</strong><span>Australia · 81.8% win rate in notebook</span></div>
+        <div class="stat"><strong>7 / 10</strong><span>South Africa · 70.0% win rate in notebook</span></div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Notebook cross-check</h3><p>The notebook counts only nine India wins. ICC reporting confirms ten consecutive wins before the final, so its winner table also needs validation.</p></div>
+        <div class="card"><h3>Why it matters</h3><p>The team summary is useful only after matching every result against the schedule and scorecards.</p></div>
+      </div>
+      <p class="small">ICC tournament recap: <a href="https://www.icc-cricket.com/news/bcci-announces-contract-extension-of-india-coaching-staff">India won ten consecutive games before the final</a>.</p>
+      <div class="footer">RESULT VALIDATION · OFFICIAL RECORD VS NOTEBOOK</div>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">05 / Data quality check</p>
+      <h2>Two data checks change the story</h2>
+      <div class="callout"><p><strong>Notebook assumption:</strong> the schedule’s Team 1 always bats first.</p><p><strong>Match 5 check:</strong> the notebook labels India as batting first. The scorecard shows Australia batted first and made 199; India chased 201/4.</p></div>
+      <div class="grid">
+        <div class="card"><h3>Why it matters</h3><p>Chase success, defending totals, target bands, and batting-first venue comparisons depend on correct innings labels.</p></div>
+        <div class="card"><h3>Run-total mismatch</h3><p>The notebook chart overstates Quinton de Kock’s runs by 112. Extras cannot explain that batting-total mismatch; source rows and duplicates should be checked.</p></div>
+      </div>
+      <p class="small">Match 5 scorecard: <a href="https://www.cricket.com.au/matches/CA%3A17174/india-men-australia-men-icc-men-s-odi-world-cup-2023">Cricket Australia — India v Australia, 2023</a>.</p>
+      <div class="footer">VALIDATE INNINGS AND TEAM TOTALS BEFORE USING CHASE / VENUE CLAIMS</div>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">06 / Takeaways</p>
+      <h2>Strong player leaders — and a clear next step</h2>
+      <div class="grid">
+        <div class="card"><h3>Batting</h3><p>Virat Kohli finished as the leading run scorer in the notebook output, with 765 runs.</p></div>
+        <div class="card"><h3>Bowling</h3><p>Mohammed Shami led the wicket chart with 24, followed by Adam Zampa with 23.</p></div>
+        <div class="card"><h3>Teams</h3><p>India’s official run was 10 wins before the final; the notebook reports nine, so match results need reconciliation.</p></div>
+        <div class="card"><h3>Next analysis step</h3><p>Validate player rows and match winners, use actual innings and full team totals, then rerun venue and chase comparisons.</p></div>
+      </div>
+      <p class="subtitle" style="margin-top:1.7rem">Thank you.</p>
+      <div class="footer">ICC CRICKET WORLD CUP 2023 · PYTHON ANALYSIS</div>
+    </section>
+  </main>
+  <nav class="controls" aria-label="Slide controls"><button id="prev" type="button" aria-label="Previous slide">←</button><span id="count">1 / 7</span><button id="next" type="button" aria-label="Next slide">→</button><span>· Use arrow keys</span></nav>
+  <div class="progress" id="progress"></div>
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    let current = 0;
+    function show(index) {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+      document.querySelector('#count').textContent = `${current + 1} / ${slides.length}`;
+      document.querySelector('#progress').style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+    document.querySelector('#prev').addEventListener('click', () => show(current - 1));
+    document.querySelector('#next').addEventListener('click', () => show(current + 1));
+    document.addEventListener('keydown', event => {
+      if (['ArrowRight','PageDown',' '].includes(event.key)) { event.preventDefault(); show(current + 1); }
+      if (['ArrowLeft','PageUp'].includes(event.key)) { event.preventDefault(); show(current - 1); }
+      if (event.key === 'Home') show(0);
+      if (event.key === 'End') show(slides.length - 1);
+    });
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('recording')) document.body.classList.add('recording');
+    show(Math.max(0, Math.min(slides.length - 1, Number(params.get('slide') || 1) - 1)));
+  </script>
+</body>
+</html>
